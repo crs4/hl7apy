@@ -2,12 +2,14 @@
 
 ## Supported Versions
 
-Only the versions listed below receive security updates.
+Security updates are provided only for the latest minor release line. Fixes are
+published as new patch releases (e.g. 1.4.3), so please always upgrade to the
+latest patch release of the supported line.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| >= 1.4.0 | :white_check_mark: |
-| < 1.4.0  | :x:                |
+| 1.4.x   | :white_check_mark: |
+| < 1.4   | :x:                |
 
 ## Reporting a Vulnerability
 
