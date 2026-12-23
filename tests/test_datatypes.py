@@ -620,6 +620,34 @@ class TestNM(unittest.TestCase):
         nm = NM(num)
         self.assertEqual(nm.to_er7(), '1000000000000000000000000000000000000000000000000000000000000000000000000000')
 
+    def test_NM_float(self):
+        for value, expected in ((36.6, '36.6'), (0.1, '0.1'), (-7.35, '-7.35'), (120.0, '120')):
+            for validation_level in (VALIDATION_LEVEL.TOLERANT, VALIDATION_LEVEL.STRICT):
+                nm = NM(value, validation_level=validation_level)
+                self.assertEqual(nm.to_er7(), expected)
+
+    def test_NM_float_from_factory(self):
+        for validation_level in (VALIDATION_LEVEL.TOLERANT, VALIDATION_LEVEL.STRICT):
+            nm = datatype_factory('NM', 36.6, '2.5', validation_level)
+            self.assertEqual(nm.to_er7(), '36.6')
+
+    def test_NM_large_float(self):
+        self.assertEqual(NM(1e22).to_er7(), '10000000000000000000000')
+        self.assertRaises(MaxLengthReached, NM, 1e22, validation_level=VALIDATION_LEVEL.STRICT)
+
+    def test_NM_no_scientific_notation(self):
+        self.assertEqual(NM(Decimal('0.0000001')).to_er7(), '0.0000001')
+        self.assertEqual(NM(1e-7).to_er7(), '0.0000001')
+        self.assertEqual(NM(Decimal('1E+3')).to_er7(), '1000')
+
+    def test_NM_maxlength_strict_counts_written_digits(self):
+        num = Decimal('1E-20')  # written with 22 characters
+        self.assertRaises(MaxLengthReached, NM, num, validation_level=VALIDATION_LEVEL.STRICT)
+
+    def test_NM_empty(self):
+        self.assertEqual(NM().to_er7(), '')
+        self.assertEqual(NM(validation_level=VALIDATION_LEVEL.STRICT).to_er7(), '')
+
     def test_invalid_NM(self):
         self.assertRaises(ValueError, NM, 'aaaaa')
 
