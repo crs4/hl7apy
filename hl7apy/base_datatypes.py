@@ -136,8 +136,26 @@ class TextualDataType(BaseDataType):
             (encoding_chars['REPETITION'], '{esc}R{esc}'.format(esc=escape_char)),
         )
 
-    def _get_escape_char_regex(self, escape_char):
-        return r'(?<!%s[HNFSTRE])%s(?![HNFSTRE]%s)' % tuple(3 * [re.escape(escape_char)])
+    # One letter sequences: highlighting and escaped encoding characters
+    _single_char_escapes = 'HNFSTRE'
+
+    def _get_escape_sequences_regex(self, escape_char):
+        """
+        Regex matching a whole valid escape sequence (group 1) or, failing that, a lone escape char.
+        See HL7 v2.5.1, chapter 2, sections 2.7.1 - 2.7.7
+
+        Formatting commands are defined for FT only, but they are accepted for every textual datatype: the values
+        of `varies` fields (e.g. OBX-5) are always parsed as ST, whatever datatype OBX-2 declares.
+        """
+        sequences = [
+            '[%s]' % self._single_char_escapes,
+            r'X(?:[0-9A-Fa-f]{2})+',  # hexadecimal data
+            r'C[0-9A-Fa-f]{4}',  # single-byte character set
+            r'M[0-9A-Fa-f]{4}(?:[0-9A-Fa-f]{2})?',  # multi-byte character set
+            r'Z[0-9A-Za-z]+',  # locally defined
+            r'\.(?:br|fi|nf|ce|sp *\+?\d*|sk *\d+|in *[+-]?\d+|ti *[+-]?\d+)',  # formatting commands
+        ]
+        return r'({esc}(?:{seqs}){esc})|{esc}'.format(esc=re.escape(escape_char), seqs='|'.join(sequences))
 
     def _escape_value(self, value, encoding_chars=None):
         escape_char = encoding_chars['ESCAPE']
@@ -174,13 +192,13 @@ class TextualDataType(BaseDataType):
         # Escapes encoding_chars
         for char, esc_seq in translations:
             value = value.replace(char, esc_seq)
-        # Escapes the escape_char. If it is found in other escape sequences it is not escaped.
-        # For example if the escape char is / and we find /H/ the escape chars are not re-escaped,
-        # otherwise it would become /E/H/E/ which is not the result wanted.
-        # Thus the regex search for escape chars not followed and not preceeded by one of the litteral
-        # composing an escape sequence. We use lambda because otherwise the backslash sequence in the string
-        # is processed (look for re.sub in python doc) and we don't want this
-        value = re.sub(self._get_escape_char_regex(escape_char), lambda x: '{esc}E{esc}'.format(esc=escape_char), value)
+        # Escapes the escape_char, unless it delimits a valid escape sequence: if the escape char is / then /H/
+        # must be left untouched, otherwise it would become /E/H/E/, which the receiver reads as literal text.
+        # The value is scanned left to right, so an escape char can belong to one sequence only.
+        # We use a function because otherwise the backslashes in the replacement string are processed
+        # (look for re.sub in python doc) and we don't want this
+        value = re.sub(self._get_escape_sequences_regex(escape_char),
+                       lambda m: m.group(1) or '{esc}E{esc}'.format(esc=escape_char), value)
 
         return value
 
