@@ -18,8 +18,6 @@
 # IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-import re
-
 from hl7apy import get_default_encoding_chars
 from hl7apy.base_datatypes import TextualDataType as BaseTextualDataType
 
@@ -40,8 +38,9 @@ class TextualDataType(BaseTextualDataType):
                     (encoding_chars['SUBCOMPONENT'], '{esc}T{esc}'.format(esc=escape_char)),
                     (encoding_chars['REPETITION'], '{esc}R{esc}'.format(esc=escape_char)),)
 
-    def _get_escape_char_regex(self, escape_char):
-        return r'(?<!%s[HNFSTREL])%s(?![HNFSTREL]%s)' % tuple(3 * [re.escape(escape_char)])
+    # L and P both stand for the escaped truncation character: L is the one written by this library,
+    # P is the one listed in HL7 v2.8, section 2.7.1
+    _single_char_escapes = 'HNFSTRELP'
 
     def to_er7(self, encoding_chars=None):
         if encoding_chars is None:
