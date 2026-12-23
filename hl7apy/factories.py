@@ -293,6 +293,8 @@ def numeric_factory(value, datatype_cls, validation_level=None):
     """
     if not value:
         return datatype_cls(validation_level=validation_level)
+    if isinstance(value, float):  # the datatype converts it without the binary error of the float
+        return datatype_cls(value, validation_level=validation_level)
     try:
         return datatype_cls(Decimal(value), validation_level=validation_level)
     except InvalidOperation:

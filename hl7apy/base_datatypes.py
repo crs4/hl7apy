@@ -75,7 +75,7 @@ class BaseDataType:
         self.validation_level = validation_level
         self.max_length = max_length
         if Validator.is_strict(self.validation_level):
-            if self.max_length is not None and len('{0}'.format(value)) > self.max_length:
+            if self.max_length is not None and len(self._format_value(value)) > self.max_length:
                 raise MaxLengthReached(value, self.max_length)
         self.value = value
 
@@ -83,7 +83,13 @@ class BaseDataType:
         """
         Encode to ER7 format
         """
-        return '{0}'.format(self.value if self.value is not None else '')
+        return self._format_value(self.value) if self.value is not None else ''
+
+    def _format_value(self, value):
+        """
+        Returns the string written for the value
+        """
+        return '{0}'.format(value)
 
     @property
     def classname(self):
@@ -416,11 +422,18 @@ class NM(NumericDataType):
     """
 
     def __init__(self, value=None, validation_level=None):
-        if value is not None and isinstance(value, numbers.Real):
+        if isinstance(value, float) and not value.is_integer():
+            # Decimal(36.6) would keep the binary error of the float (36.60000000000000142...)
+            value = Decimal(str(value))
+        elif value is not None and isinstance(value, numbers.Real):
             value = Decimal(value)
         elif value is not None and not isinstance(value, Decimal):
             raise ValueError('Invalid value for a NM data')
         super().__init__(value, 16, validation_level)
+
+    def _format_value(self, value):
+        # HL7 doesn't allow the scientific notation (1E-7) in NM values
+        return '{0:f}'.format(value) if value is not None else ''
 
 
 class SI(NumericDataType):
