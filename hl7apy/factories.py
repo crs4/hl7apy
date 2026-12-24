@@ -24,6 +24,7 @@ The functions get the value of the data type as string and return the correct ob
 """
 
 from decimal import Decimal, InvalidOperation
+from numbers import Number
 from types import FunctionType
 
 from hl7apy import get_default_validation_level, get_default_version, load_library
@@ -291,7 +292,7 @@ def numeric_factory(value, datatype_cls, validation_level=None):
 
     :rtype: :class:`NM <hl7apy.base_datatypes.NM>`
     """
-    if not value:
+    if not value and not isinstance(value, Number):  # 0 is a valid value
         return datatype_cls(validation_level=validation_level)
     try:
         return datatype_cls(Decimal(value), validation_level=validation_level)
@@ -321,7 +322,7 @@ def sequence_id_factory(value, datatype_cls, validation_level=None):
 
     :rtype: :class:`SI <hl7apy.base_datatypes.SI>`
     """
-    if not value:
+    if not value and not isinstance(value, Number):  # 0 is a valid value
         return datatype_cls(validation_level=validation_level)
     try:
         return datatype_cls(int(value), validation_level=validation_level)
