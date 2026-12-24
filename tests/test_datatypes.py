@@ -132,6 +132,19 @@ class TestDatatypeFactory(unittest.TestCase):
         self.assertEqual(nm.classname, 'NM')
         self.assertEqual(nm.to_er7(), '100000')
 
+    def test_create_zero_nm_by_factory(self):
+        for value in (0, 0.0, Decimal(0), '0'):
+            self.assertEqual(datatype_factory('NM', value).to_er7(), '0')
+
+    def test_create_zero_si_by_factory(self):
+        for value in (0, '0'):
+            self.assertEqual(datatype_factory('SI', value).to_er7(), '0')
+
+    def test_create_empty_numeric_by_factory(self):
+        for datatype in ('NM', 'SI'):
+            for value in (None, ''):
+                self.assertEqual(datatype_factory(datatype, value).to_er7(), '')
+
     def test_create_invalid_nm_by_factory_strict(self):
         self.assertRaises(ValueError, datatype_factory, 'NM', 'aaaaa', validation_level=VALIDATION_LEVEL.STRICT)
 
